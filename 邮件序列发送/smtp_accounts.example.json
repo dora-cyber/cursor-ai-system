@@ -1,0 +1,16 @@
+{
+  "qq1": {
+    "host": "smtp.qq.com",
+    "port": 587,
+    "user": "你的QQ邮箱@qq.com",
+    "password": "授权码（QQ 邮箱需在设置里开启 SMTP 并生成）",
+    "from": "你的QQ邮箱@qq.com"
+  },
+  "qq2": {
+    "host": "smtp.qq.com",
+    "port": 587,
+    "user": "第二个QQ邮箱@qq.com",
+    "password": "授权码",
+    "from": "第二个QQ邮箱@qq.com"
+  }
+}

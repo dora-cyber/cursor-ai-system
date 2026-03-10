@@ -1,0 +1,14 @@
+# 敏感配置与运行时生成，不要提交
+.env
+smtp_accounts.json
+token.json
+token_enterprise.json
+credentials.json
+credentials.*.json
+credentials_enterprise.json
+.daily_send_count.json
+.tracking_store.json
+
+# 可选：本地测试名单/跟踪表
+# leads.csv
+# status_tracker.csv

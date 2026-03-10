@@ -1,0 +1,302 @@
+{
+  "brands": {
+    "Quewel": {
+      "domain": "quewel.com",
+      "is_new": false,
+      "product_count": 189,
+      "last_scrape": "2026-01-24T22:22:37.367672"
+    },
+    "Wosado": {
+      "domain": "wosado.com",
+      "is_new": false,
+      "product_count": 321,
+      "last_scrape": "2026-01-24T22:22:41.725927"
+    },
+    "Pretty In The City": {
+      "domain": "prettyinthecitybeauty.com",
+      "is_new": false,
+      "product_count": 108,
+      "last_scrape": "2026-01-24T22:22:44.380089"
+    },
+    "Lithe Beauty": {
+      "domain": "lithebeauty.ca",
+      "is_new": false,
+      "product_count": 225,
+      "last_scrape": "2026-01-24T22:22:47.352965"
+    },
+    "Velour Lashes": {
+      "domain": "velourlashes.com",
+      "is_new": false,
+      "product_count": 264,
+      "last_scrape": "2026-01-24T22:23:03.920868"
+    },
+    "The Lash Line": {
+      "domain": "thelash-line.com",
+      "is_new": false,
+      "product_count": 72,
+      "last_scrape": "2026-01-24T22:22:54.049142"
+    },
+    "Sugarlash PRO": {
+      "domain": "sugarlashpro.com",
+      "is_new": false,
+      "product_count": 630,
+      "last_scrape": "2026-01-24T22:22:58.526735"
+    },
+    "WE Cosmetics": {
+      "domain": "wecosmetics.com.co",
+      "is_new": false,
+      "product_count": 399,
+      "last_scrape": "2026-01-24T22:23:06.734556"
+    },
+    "Noglu Beauty": {
+      "domain": "noglubeauty.com",
+      "is_new": false,
+      "product_count": 39,
+      "last_scrape": "2026-01-24T22:23:09.219540"
+    },
+    "AddictaLash": {
+      "domain": "addictalash.com.au",
+      "is_new": false,
+      "product_count": 135,
+      "last_scrape": "2026-01-24T22:23:12.640460"
+    },
+    "Lash Republic": {
+      "domain": "lashrepublic.com.au",
+      "is_new": false,
+      "product_count": 204,
+      "last_scrape": "2026-01-24T22:23:15.649789"
+    },
+    "Sosu by SJ": {
+      "domain": "sosubysj.com",
+      "is_new": false,
+      "product_count": 714,
+      "last_scrape": "2026-01-24T22:23:19.222802"
+    },
+    "Sweed Lashes": {
+      "domain": "sweedlashes.com",
+      "is_new": false,
+      "product_count": 204,
+      "last_scrape": "2026-01-24T22:23:23.115423"
+    },
+    "FlutterHabit": {
+      "domain": "flutterhabit.com",
+      "is_new": false,
+      "product_count": 306,
+      "last_scrape": "2026-01-24T22:23:25.962277"
+    },
+    "Calailis": {
+      "domain": "calailis.com",
+      "is_new": false,
+      "product_count": 138,
+      "last_scrape": "2026-01-24T22:23:28.890127"
+    },
+    "Lyssa Lashes": {
+      "domain": "lyssalashes.com",
+      "is_new": false,
+      "product_count": 78,
+      "last_scrape": "2026-01-24T22:23:31.567580"
+    },
+    "PinkPurée": {
+      "domain": "pinkpuree.com",
+      "is_new": false,
+      "product_count": 267,
+      "last_scrape": "2026-01-24T22:23:35.622609"
+    },
+    "Isopia Lashes": {
+      "domain": "isopia.com",
+      "is_new": false,
+      "product_count": 0,
+      "last_scrape": "2026-01-24T21:48:50.796247"
+    },
+    "Lilly Lashes": {
+      "domain": "lillylashes.com",
+      "is_new": false,
+      "product_count": 339,
+      "last_scrape": "2026-01-24T22:24:47.317919"
+    },
+    "House of Lashes": {
+      "domain": "houseoflashes.com",
+      "is_new": false,
+      "product_count": 300,
+      "last_scrape": "2026-01-24T22:23:57.735152"
+    },
+    "Glamnetic": {
+      "domain": "glamnetic.com",
+      "is_new": false,
+      "product_count": 750,
+      "last_scrape": "2026-01-24T22:23:47.618231"
+    },
+    "Doe Lashes": {
+      "domain": "doelashes.com",
+      "is_new": false,
+      "product_count": 285,
+      "last_scrape": "2026-01-24T22:24:44.545716"
+    },
+    "Lavish Lashes": {
+      "domain": "lavishlashes.com",
+      "is_new": false,
+      "product_count": 486,
+      "last_scrape": "2026-01-24T22:23:53.620106"
+    },
+    "Ardell Lashes": {
+      "domain": "ardellshop.com",
+      "is_new": false,
+      "product_count": 750,
+      "last_scrape": "2026-01-24T22:24:00.595632"
+    },
+    "Lashify": {
+      "domain": "lashify.com",
+      "is_new": false,
+      "product_count": 552,
+      "last_scrape": "2026-01-24T22:24:04.342282"
+    },
+    "Lashify Pro": {
+      "domain": "lashify.com",
+      "is_new": false,
+      "product_count": 552,
+      "last_scrape": "2026-01-24T22:24:06.218868"
+    },
+    "LashBox LA": {
+      "domain": "lashboxla.com",
+      "is_new": false,
+      "product_count": 750,
+      "last_scrape": "2026-01-24T22:24:10.281926"
+    },
+    "Miss A Lashes": {
+      "domain": "shopmissa.com",
+      "is_new": false,
+      "product_count": 573,
+      "last_scrape": "2026-01-24T22:24:13.882831"
+    },
+    "LashBoxLA": {
+      "domain": "lashboxla.com",
+      "is_new": false,
+      "product_count": 750,
+      "last_scrape": "2026-01-24T22:24:15.477975"
+    },
+    "Ardell": {
+      "domain": "ardelllashes.com",
+      "is_new": false,
+      "product_count": 500,
+      "last_scrape": "2026-01-24T22:11:22.698460"
+    },
+    "Boldface Makeup": {
+      "domain": "boldfacemakeup.com",
+      "is_new": false,
+      "product_count": 396,
+      "last_scrape": "2026-01-24T22:24:35.417695"
+    },
+    "Borboleta Beauty": {
+      "domain": "borboletabeauty.com",
+      "is_new": false,
+      "product_count": 729,
+      "last_scrape": "2026-01-24T22:24:38.423491"
+    },
+    "Static Nails (Lash)": {
+      "domain": "staticnails.com",
+      "is_new": false,
+      "product_count": 750,
+      "last_scrape": "2026-01-24T22:24:41.785378"
+    },
+    "Blinking Beaute": {
+      "domain": "blinkingbeaute.com",
+      "is_new": false,
+      "product_count": 39,
+      "last_scrape": "2026-01-24T22:24:51.764146"
+    },
+    "Amor Lashes": {
+      "domain": "amorlashes.co.uk",
+      "is_new": false,
+      "product_count": 669,
+      "last_scrape": "2026-01-24T22:24:54.786797"
+    },
+    "Lashview Beauty": {
+      "domain": "lashviewbeauty.co.uk",
+      "is_new": false,
+      "product_count": 264,
+      "last_scrape": "2026-01-24T22:24:57.626089"
+    },
+    "Unicorn Cosmetics": {
+      "domain": "unicorncosmetics.com",
+      "is_new": false,
+      "product_count": 501,
+      "last_scrape": "2026-01-24T22:25:41.839622"
+    },
+    "Silly George": {
+      "domain": "sillygeorge.com",
+      "is_new": false,
+      "product_count": 177,
+      "last_scrape": "2026-01-24T22:25:03.898758"
+    },
+    "Velour Lashes EU": {
+      "domain": "velourbeauty.com",
+      "is_new": false,
+      "product_count": 264,
+      "last_scrape": "2026-01-24T22:25:10.214059"
+    },
+    "Laura’s Lashes": {
+      "domain": "lovelauraslashes.com",
+      "is_new": false,
+      "product_count": 30,
+      "last_scrape": "2026-01-24T22:25:13.752553"
+    },
+    "Tatti Lashes": {
+      "domain": "tattilashes.com",
+      "is_new": false,
+      "product_count": 726,
+      "last_scrape": "2026-01-24T22:25:20.409886"
+    },
+    "Velvet Lashes": {
+      "domain": "velvetlashes.com",
+      "is_new": false,
+      "product_count": 78,
+      "last_scrape": "2026-01-24T22:25:22.811919"
+    },
+    "London Lash Pro": {
+      "domain": "londonlashpro.com",
+      "is_new": false,
+      "product_count": 738,
+      "last_scrape": "2026-01-24T22:25:28.523384"
+    },
+    "UKLASH": {
+      "domain": "uklash.com",
+      "is_new": false,
+      "product_count": 147,
+      "last_scrape": "2026-01-24T22:25:31.498255"
+    },
+    "Doll Beauty": {
+      "domain": "dollbeauty.com",
+      "is_new": false,
+      "product_count": 168,
+      "last_scrape": "2026-01-24T22:25:34.368883"
+    },
+    "GWA": {
+      "domain": "girlswithattitude.co.uk",
+      "is_new": false,
+      "product_count": 741,
+      "last_scrape": "2026-01-24T22:25:39.204914"
+    },
+    "Lola's Lashes": {
+      "domain": "lolaslashes.com",
+      "is_new": false,
+      "product_count": 750,
+      "last_scrape": "2026-01-24T22:25:47.561056"
+    },
+    "Luxx Lash": {
+      "domain": "heyluxxlash.com",
+      "is_new": false,
+      "product_count": 0,
+      "last_scrape": "2026-01-24T21:51:08.807640"
+    },
+    "Pinky Goat": {
+      "domain": "pinkygoat.com",
+      "is_new": false,
+      "product_count": 459,
+      "last_scrape": "2026-01-24T22:25:53.022969"
+    }
+  },
+  "last_run": "2026-01-24T22:25:55.137652",
+  "last_color_update": "2026-01-24T22:25:55.137646",
+  "total_products": 7547,
+  "version": "2.0"
+}
