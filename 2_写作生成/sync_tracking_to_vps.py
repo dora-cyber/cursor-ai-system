@@ -40,12 +40,13 @@ def load_dotenv():
 
 
 def merge_data(local_data, vps_data):
-    """合并：ids 和 clicks 取并集（本机发信写入），opens 和 link_clicks 保留 VPS 的"""
+    """合并：ids/clicks 取并集，统计类数据保留 VPS 侧"""
     out = {
         "ids": {**vps_data.get("ids", {}), **local_data.get("ids", {})},
         "clicks": {**vps_data.get("clicks", {}), **local_data.get("clicks", {})},
         "opens": vps_data.get("opens", {}),
         "link_clicks": vps_data.get("link_clicks", {}),
+        "message_stats": vps_data.get("message_stats", {}),
     }
     return out
 
@@ -104,7 +105,8 @@ def main():
     local_data.setdefault("clicks", {})
     local_data.setdefault("opens", {})
     local_data.setdefault("link_clicks", {})
-    merged = merge_data(local_data, {"ids": {}, "clicks": {}, "opens": {}, "link_clicks": {}})
+    local_data.setdefault("message_stats", {})
+    merged = merge_data(local_data, {"ids": {}, "clicks": {}, "opens": {}, "link_clicks": {}, "message_stats": {}})
     new_ids = len(merged["ids"])
     new_clicks = len(merged["clicks"])
 
@@ -135,7 +137,7 @@ def main():
         print("❌ HTTP 同步失败且未配置 TRACKING_VPS，无法回退 SSH")
         return 1
 
-    vps_data = {"ids": {}, "opens": {}, "clicks": {}, "link_clicks": {}}
+    vps_data = {"ids": {}, "opens": {}, "clicks": {}, "link_clicks": {}, "message_stats": {}}
     try:
         result = subprocess.run(
             ["ssh", args.vps, f"cat {args.store}"],
@@ -147,6 +149,7 @@ def main():
             vps_data.setdefault("opens", {})
             vps_data.setdefault("clicks", {})
             vps_data.setdefault("link_clicks", {})
+            vps_data.setdefault("message_stats", {})
     except subprocess.TimeoutExpired:
         print("❌ SSH 超时，请检查网络和 VPS 地址")
         return 1
