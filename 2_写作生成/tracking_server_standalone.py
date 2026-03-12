@@ -12,7 +12,8 @@
 import os
 import json
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
+from urllib.parse import urlencode
 
 _STORE = os.environ.get("TRACKING_STORE", str(Path(__file__).resolve().parent / "tracking_data" / ".tracking_store.json"))
 GIF_1X1 = b"GIF89a\x01\x00\x01\x00\x80\x00\x00\xff\xff\xff\x00\x00\x00!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"
@@ -209,11 +210,66 @@ def export_clicks():
 def _esc(s):
     return "" if s is None else str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
+
+def _to_int(v, default, min_v=None, max_v=None):
+    try:
+        n = int(v)
+    except (TypeError, ValueError):
+        n = default
+    if min_v is not None and n < min_v:
+        n = min_v
+    if max_v is not None and n > max_v:
+        n = max_v
+    return n
+
+
+def _parse_ts(v):
+    if not v:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(str(v), fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def _msg_last_dt(rec):
+    cands = [
+        _parse_ts(rec.get("last_clicked_at", "")),
+        _parse_ts(rec.get("last_opened_at", "")),
+        _parse_ts(rec.get("sent_at", "")),
+    ]
+    cands = [x for x in cands if x is not None]
+    return max(cands) if cands else None
+
+
+def _row_matches_q(row, q):
+    if not q:
+        return True
+    q = q.lower()
+    hay = " ".join([
+        str(row.get("email", "")),
+        str(row.get("contact_name", "")),
+        str(row.get("company_name", "")),
+        str(row.get("subject", "")),
+        str(row.get("body_preview", "")),
+    ]).lower()
+    return q in hay
+
 @app.route("/report")
 @app.route("/")
 def report():
     d = _load()
     info = _info_by_email(d)
+    q = (request.args.get("q") or "").strip()
+    days = _to_int(request.args.get("days"), 30, 1, 3650)
+    page_size = _to_int(request.args.get("page_size"), 100, 20, 500)
+    page = _to_int(request.args.get("page"), 1, 1, None)
+    sort = (request.args.get("sort") or "activity").strip().lower()
+    if sort not in ("activity", "clicks", "opens", "recent"):
+        sort = "activity"
+
     opens = d.get("opens", {})
     link_clicks = d.get("link_clicks", {})
     message_stats = d.get("message_stats", {})
@@ -240,33 +296,58 @@ def report():
             "click_last": link_clicks.get(e, {}).get("last_at") or "",
         })
     rows_all.sort(key=lambda r: (-(r["open_count"] + r["click_count"]), r["email"]))
+    rows_all_display = rows_all[:500]
 
-    rows_msg = sorted(
-        [
-            {
-                "tid": tid,
-                "email": rec.get("email", ""),
-                "contact_name": rec.get("contact_name", ""),
-                "company_name": rec.get("company_name", ""),
-                "sequence_number": rec.get("sequence_number", 1),
-                "subject": rec.get("subject", ""),
-                "body_preview": rec.get("body_preview", ""),
-                "open_count": int(rec.get("open_count", 0)),
-                "click_count": int(rec.get("click_count", 0)),
-                "last_opened_at": rec.get("last_opened_at", ""),
-                "last_clicked_at": rec.get("last_clicked_at", ""),
-                "links": rec.get("links", {}) or {},
-            }
-            for tid, rec in message_stats.items()
-        ],
-        key=lambda r: (-(r["open_count"] + r["click_count"]), r["email"], -int(r.get("sequence_number", 1)))
-    )
+    rows_msg_all = [
+        {
+            "tid": tid,
+            "email": rec.get("email", ""),
+            "contact_name": rec.get("contact_name", ""),
+            "company_name": rec.get("company_name", ""),
+            "sequence_number": rec.get("sequence_number", 1),
+            "subject": rec.get("subject", ""),
+            "body_preview": rec.get("body_preview", ""),
+            "open_count": int(rec.get("open_count", 0)),
+            "click_count": int(rec.get("click_count", 0)),
+            "last_opened_at": rec.get("last_opened_at", ""),
+            "last_clicked_at": rec.get("last_clicked_at", ""),
+            "sent_at": rec.get("sent_at", ""),
+            "links": rec.get("links", {}) or {},
+        }
+        for tid, rec in message_stats.items()
+    ]
+
+    cutoff = datetime.now() - timedelta(days=days)
+    rows_msg_filtered = []
+    for r in rows_msg_all:
+        if not _row_matches_q(r, q):
+            continue
+        last_dt = _msg_last_dt(r)
+        if last_dt is not None and last_dt < cutoff:
+            continue
+        rows_msg_filtered.append(r)
+
+    if sort == "clicks":
+        rows_msg_filtered.sort(key=lambda r: (-r["click_count"], -r["open_count"], r["email"], -int(r.get("sequence_number", 1))))
+    elif sort == "opens":
+        rows_msg_filtered.sort(key=lambda r: (-r["open_count"], -r["click_count"], r["email"], -int(r.get("sequence_number", 1))))
+    elif sort == "recent":
+        rows_msg_filtered.sort(key=lambda r: (_msg_last_dt(r) or datetime.min, r["email"], int(r.get("sequence_number", 1))), reverse=True)
+    else:
+        rows_msg_filtered.sort(key=lambda r: (-(r["open_count"] + r["click_count"]), r["email"], -int(r.get("sequence_number", 1))))
+
+    filtered_total = len(rows_msg_filtered)
+    total_pages = max(1, (filtered_total + page_size - 1) // page_size)
+    page = min(page, total_pages)
+    start_idx = (page - 1) * page_size
+    end_idx = min(start_idx + page_size, filtered_total)
+    rows_msg = rows_msg_filtered[start_idx:end_idx]
 
     total_contacts = len(rows_all)
     total_opens = sum(r["open_count"] for r in rows_all)
     total_clicks = sum(r["click_count"] for r in rows_all)
     active_contacts = sum(1 for r in rows_all if (r["open_count"] > 0 or r["click_count"] > 0))
-    total_messages = len(rows_msg)
+    total_messages = len(rows_msg_all)
 
     def _fmt_time(v):
         return _esc(v) if v else "—"
@@ -280,18 +361,18 @@ def report():
             _fmt_time(r["open_last"]),
             r["click_count"],
             _fmt_time(r["click_last"]),
-        ) for r in rows_all
+        ) for r in rows_all_display
     ) or "<tr><td colspan='7'>暂无追踪记录</td></tr>"
 
     tb_o = "\n".join(
         "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
             _esc(r["email"]), _esc(r.get("contact_name", "")), _esc(r.get("company_name", "")), r["open_count"], _fmt_time(r["last_at"])
-        ) for r in rows_o
+        ) for r in rows_o[:500]
     ) or "<tr><td colspan='5'>暂无打开记录</td></tr>"
     tb_c = "\n".join(
         "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
             _esc(r["email"]), _esc(r.get("contact_name", "")), _esc(r.get("company_name", "")), r["click_count"], _fmt_time(r["last_at"])
-        ) for r in rows_c
+        ) for r in rows_c[:500]
     ) or "<tr><td colspan='5'>暂无链接点击记录</td></tr>"
 
     def _links_badges(links):
@@ -308,12 +389,7 @@ def report():
         return "".join(top)
 
     tb_msg = "\n".join(
-        "<tr class='msg-row' data-search='{} {} {} {} {}'><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td class='subject'>{}</td><td class='preview'>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
-            _esc((r["email"] or "").lower()),
-            _esc((r.get("contact_name", "") or "").lower()),
-            _esc((r.get("company_name", "") or "").lower()),
-            _esc((r.get("subject", "") or "").lower()),
-            _esc((r.get("body_preview", "") or "").lower()),
+        "<tr class='msg-row'><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td class='subject'>{}</td><td class='preview'>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
             _esc(r["email"]),
             _esc(r.get("contact_name", "")),
             _esc(r.get("company_name", "")),
@@ -327,6 +403,29 @@ def report():
             _links_badges(r.get("links", {})),
         ) for r in rows_msg
     ) or "<tr><td colspan='11'>暂无按邮件维度的追踪数据（需新发送并产生打开/点击后才会出现）。</td></tr>"
+
+    sort_labels = {
+        "activity": "互动总量",
+        "clicks": "点击优先",
+        "opens": "打开优先",
+        "recent": "最近活跃",
+    }
+
+    base_params = {"q": q, "days": days, "page_size": page_size, "sort": sort}
+
+    def _page_url(page_no):
+        params = dict(base_params)
+        params["page"] = max(1, page_no)
+        return "/report?" + urlencode(params)
+
+    pager_text = f"显示 {start_idx + 1 if filtered_total else 0}-{end_idx} / {filtered_total} 封（总追踪邮件 {total_messages}）"
+    pager_links = []
+    if page > 1:
+        pager_links.append(f'<a href="{_esc(_page_url(page - 1))}">上一页</a>')
+    pager_links.append(f"<span>第 {page} / {total_pages} 页</span>")
+    if page < total_pages:
+        pager_links.append(f'<a href="{_esc(_page_url(page + 1))}">下一页</a>')
+    pager_html = " ".join(pager_links)
 
     html = f"""<!DOCTYPE html>
 <html>
@@ -439,17 +538,51 @@ def report():
     .pill.more {{ color: #2563eb; border-color: #bfdbfe; background: #eff6ff; }}
     .toolbar {{
       display: flex;
-      align-items: center;
+      align-items: flex-end;
+      flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 8px;
     }}
     .toolbar input {{
-      width: 420px;
+      width: 360px;
       max-width: 100%;
       padding: 8px 10px;
       border: 1px solid #d1d5db;
       border-radius: 8px;
       font-size: 14px;
+    }}
+    .toolbar select, .toolbar button {{
+      padding: 8px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }}
+    .toolbar .field {{
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: #6b7280;
+    }}
+    .pager {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+      color: #4b5563;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }}
+    .pager a {{
+      text-decoration: none;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 4px 10px;
+      color: #1f2937;
+      background: #fff;
+      margin-right: 6px;
     }}
     .hint {{
       color: #6b7280;
@@ -483,20 +616,57 @@ def report():
       {tb_all}
     </table>
   </div>
-  <p class="hint">用于快速查看每个联系人的互动情况（打开 + 点击）。</p>
+  <p class="hint">用于快速查看每个联系人的互动情况（打开 + 点击）。默认仅显示互动最高的前 500 条联系人记录。</p>
 
   <h2>按邮件追踪（客户 × 邮件）</h2>
-  <div class="toolbar">
-    <input id="searchBox" type="text" placeholder="搜索：邮箱 / 联系人 / 公司 / 邮件主题 / 内容摘要" />
-  </div>
+  <form class="toolbar" method="get" action="/report">
+    <div class="field">
+      <label>关键词</label>
+      <input name="q" type="text" value="{_esc(q)}" placeholder="邮箱 / 联系人 / 公司 / 邮件主题 / 内容摘要" />
+    </div>
+    <div class="field">
+      <label>时间窗</label>
+      <select name="days">
+        <option value="7" {"selected" if days == 7 else ""}>最近7天</option>
+        <option value="30" {"selected" if days == 30 else ""}>最近30天</option>
+        <option value="90" {"selected" if days == 90 else ""}>最近90天</option>
+        <option value="365" {"selected" if days == 365 else ""}>最近365天</option>
+        <option value="3650" {"selected" if days == 3650 else ""}>全部历史</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>排序</label>
+      <select name="sort">
+        <option value="activity" {"selected" if sort == "activity" else ""}>互动总量</option>
+        <option value="clicks" {"selected" if sort == "clicks" else ""}>点击优先</option>
+        <option value="opens" {"selected" if sort == "opens" else ""}>打开优先</option>
+        <option value="recent" {"selected" if sort == "recent" else ""}>最近活跃</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>每页</label>
+      <select name="page_size">
+        <option value="50" {"selected" if page_size == 50 else ""}>50</option>
+        <option value="100" {"selected" if page_size == 100 else ""}>100</option>
+        <option value="200" {"selected" if page_size == 200 else ""}>200</option>
+        <option value="500" {"selected" if page_size == 500 else ""}>500</option>
+      </select>
+    </div>
+    <input type="hidden" name="page" value="1" />
+    <button type="submit">应用筛选</button>
+  </form>
+  <p class="hint">当前筛选：时间窗 {days} 天 | 排序 {sort_labels.get(sort, "互动总量")} | 关键词 {_esc(q) if q else "（无）"}</p>
   <div class="panel">
     <table id="msgTable">
       <tr><th>邮箱</th><th>联系人</th><th>公司</th><th>序列</th><th>邮件主题</th><th>内容摘要</th><th>打开次数</th><th>点击次数</th><th>最后打开</th><th>最后点击</th><th>链接点击分布</th></tr>
       {tb_msg}
     </table>
+    <div class="pager">
+      <span>{pager_text}</span>
+      <span>{pager_html}</span>
+    </div>
   </div>
-  <p class="hint">提示：该表按邮件维度的统计仅覆盖升级后新发送并产生行为的邮件，历史旧数据不会回填到单封邮件行。</p>
-  <p class="hint">同一客户同一封邮件多次点击会累计在该邮件行，不会新增重复记录。</p>
+  <p class="hint">该表使用服务端分页，适合 3 万封以上追踪数据。单封邮件多次点击会累计在该邮件行，不会新增重复记录。</p>
 
   <h2>打开统计（明细）</h2>
   <div class="panel">
@@ -513,20 +683,6 @@ def report():
       {tb_c}
     </table>
   </div>
-  <script>
-    (function() {{
-      var input = document.getElementById("searchBox");
-      var rows = Array.prototype.slice.call(document.querySelectorAll("#msgTable .msg-row"));
-      if (!input || !rows.length) return;
-      input.addEventListener("input", function() {{
-        var q = (input.value || "").trim().toLowerCase();
-        rows.forEach(function(row) {{
-          var hay = (row.getAttribute("data-search") || "").toLowerCase();
-          row.style.display = (!q || hay.indexOf(q) >= 0) ? "" : "none";
-        }});
-      }});
-    }})();
-  </script>
 </body>
 </html>"""
     return Response(html, mimetype="text/html; charset=utf-8")
