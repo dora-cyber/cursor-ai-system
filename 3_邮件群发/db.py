@@ -72,7 +72,11 @@ def get_pending_emails(conn, today_str):
             SELECT e.id FROM emails e
             WHERE e.status='pending'
             AND (e.scheduled_date IS NULL OR e.scheduled_date<=?)
-            AND e.contact_email NOT IN (SELECT contact_email FROM emails WHERE status='bounced')
+            AND LOWER(TRIM(e.contact_email)) NOT IN (
+                SELECT LOWER(TRIM(contact_email))
+                FROM emails
+                WHERE status IN ('bounced', 'failed')
+            )
             AND e.id = (
                 SELECT e2.id FROM emails e2
                 WHERE e2.contact_email = e.contact_email
@@ -105,6 +109,11 @@ def get_today_sent_count(conn, from_addr, today_str):
 def mark_bounced(conn, email_id):
     conn.execute("UPDATE emails SET status='bounced' WHERE id=?", (email_id,))
     conn.execute("INSERT INTO send_log (email_id, action) VALUES (?, 'bounced')", (email_id,))
+    conn.commit()
+
+def mark_failed(conn, email_id):
+    conn.execute("UPDATE emails SET status='failed' WHERE id=?", (email_id,))
+    conn.execute("INSERT INTO send_log (email_id, action) VALUES (?, 'failed')", (email_id,))
     conn.commit()
 
 def mark_replied(conn, brand_name):

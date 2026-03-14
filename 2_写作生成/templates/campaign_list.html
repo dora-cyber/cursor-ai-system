@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>全能销售系统 - 运营首页</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}" />
+</head>
+<body>
+  <main class="main">
+    <section class="shell topbar">
+      <div class="brand">
+        <div class="brand-tag">UniBeauty Ops Console</div>
+        <h1>全能销售系统</h1>
+        <p class="subtitle">这里是发件平台入口，只负责客户名单、模板审阅、正式发送和发送结果。</p>
+      </div>
+      <nav class="nav-links">
+        {% for n in wf.nav %}
+        <a href="{{ url_for(n.endpoint) }}" {% if n.endpoint == 'index' %}class="active"{% endif %}>{{ n.label }}</a>
+        {% endfor %}
+      </nav>
+    </section>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+      <section class="shell">
+        <ul class="flash-list">
+          {% for msg in messages %}<li>{{ msg }}</li>{% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    {% endwith %}
+
+    <section class="shell">
+      <div class="actions" style="justify-content:space-between;align-items:center;">
+        <div class="step-flow">
+          {% for s in wf.steps %}
+          <div class="step-item"><strong>{{ loop.index }}.</strong>{{ s.title }}</div>
+          {% endfor %}
+        </div>
+        <div class="actions">
+          <a class="btn" href="{{ url_for('campaign_new') }}">创建新批次</a>
+          <a class="btn btn-light" href="{{ url_for('report_weekly_csv') }}">导出近7天周报CSV</a>
+          <form class="inline" method="post" action="{{ url_for('campaign_cleanup_closed') }}">
+            <button class="btn btn-danger" type="submit">删除全部已结束批次</button>
+          </form>
+        </div>
+      </div>
+      <p class="subtitle" style="margin-top:10px;">按发件流程推进：上传客户 CSV，生成草稿，审阅模板，正式放行发送。</p>
+    </section>
+
+    <section class="grid cols-4">
+      <article class="card">
+        <div class="mini">发件账号数</div>
+        <div class="kpi-value">{{ dashboard.sender_count }}</div>
+        <div class="mini">每账号日上限 {{ dashboard.daily_limit_per_sender }}</div>
+      </article>
+      <article class="card">
+        <div class="mini">理论日容量</div>
+        <div class="kpi-value">{{ dashboard.daily_capacity_total }}</div>
+        <div class="mini">发送节奏 {{ dashboard.send_interval_range }}</div>
+      </article>
+      <article class="card">
+        <div class="mini">今日已发</div>
+        <div class="kpi-value">{{ dashboard.today_sent }}</div>
+        <div class="mini">待发 {{ dashboard.pending_total }}</div>
+      </article>
+      <article class="card">
+        <div class="mini">抑制名单</div>
+        <div class="kpi-value">{{ dashboard.suppression_total }}</div>
+        <div class="mini">全局黑名单联系人</div>
+      </article>
+    </section>
+
+    <section class="grid cols-2">
+      <article class="card">
+        <h3>发件批次</h3>
+        <p class="subtitle">上传目标客户 CSV，进入模板审阅和正式发送流程。</p>
+        <a class="btn" href="{{ url_for('campaign_new') }}">创建发件批次</a>
+      </article>
+      <article class="card">
+        <h3>发送结果</h3>
+        <p class="subtitle">查看发送统计、追踪中心和全局黑名单变化。</p>
+        <div class="actions">
+          <a class="btn btn-light" href="{{ url_for('tracking_page') }}">追踪中心</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="shell">
+      <div class="actions" style="justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">批次总览</h3>
+        <div class="mini">运行中的批次（generating/sending）在删除时会自动跳过。</div>
+      </div>
+      <hr class="soft" />
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="check-all" /></th>
+              <th>ID</th>
+              <th>名称</th>
+              <th>国家</th>
+              <th>路由</th>
+              <th>状态</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <form id="bulk-delete-form" method="post" action="{{ url_for('campaign_bulk_delete') }}"></form>
+            {% for c in campaigns %}
+            <tr>
+              <td><input type="checkbox" name="campaign_ids" value="{{ c['id'] }}" form="bulk-delete-form" /></td>
+              <td><a href="{{ url_for('campaign_detail', campaign_id=c['id']) }}">#{{ c['id'] }}</a></td>
+              <td>{{ c['name'] }}</td>
+              <td>{{ c['country'] or '-' }}</td>
+              <td>{{ c['route'] or '-' }}</td>
+              <td><span class="badge">{{ c['status'] }}</span></td>
+              <td>{{ c['created_at'] }}</td>
+              <td>
+                <div class="actions">
+                  <a class="btn btn-light" href="{{ url_for('campaign_detail', campaign_id=c['id']) }}">批次详情</a>
+                  <form class="inline" method="post" action="{{ url_for('campaign_delete', campaign_id=c['id']) }}">
+                    <button class="btn btn-danger" type="submit">删除</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div style="margin-top:12px;" class="actions">
+        <button class="btn btn-danger" type="submit" form="bulk-delete-form">删除已勾选批次</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const checkAll = document.getElementById('check-all');
+    if (checkAll) {
+      checkAll.addEventListener('change', function () {
+        document.querySelectorAll('input[name="campaign_ids"]').forEach((el) => {
+          el.checked = checkAll.checked;
+        });
+      });
+    }
+  </script>
+</body>
+</html>

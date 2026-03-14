@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>全能销售系统 - 网页模板审阅</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='ui.css') }}" />
+</head>
+<body>
+  <main class="main">
+    <section class="shell topbar">
+      <div class="brand">
+        <div class="brand-tag">Template Review</div>
+        <h1 class="page-title">模板审阅 · 批次 #{{ campaign['id'] }}</h1>
+        <p class="subtitle">这里直接看“最终邮件效果”。Markdown 正文会自动渲染成接近 Gmail / QQ 邮箱收件端看到的 HTML 邮件。</p>
+      </div>
+      <nav class="nav-links">
+        {% for n in wf.nav %}
+        <a href="{{ url_for(n.endpoint) }}">{{ n.label }}</a>
+        {% endfor %}
+        <a class="active" href="{{ url_for('campaign_detail', campaign_id=campaign['id']) }}#final-confirmation">返回最终确认</a>
+      </nav>
+    </section>
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+      <section class="shell">
+        <ul class="flash-list">{% for msg in messages %}<li>{{ msg }}</li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+    {% endwith %}
+
+    {% for item in review_items %}
+    {% set review_key = item.route ~ '-' ~ item.sequence_day ~ '-' ~ item.language %}
+    <section class="shell" id="{{ item.anchor_id }}">
+      <div class="actions" style="justify-content:space-between;align-items:center;">
+        <div>
+          <span class="badge">Route: {{ item.route }}</span>
+          <span class="badge">Day: {{ item.sequence_day }}</span>
+          <span class="badge">Language: {{ item.language }}</span>
+        </div>
+        <div class="mini">代表草稿量：{{ item.draft_count }}</div>
+      </div>
+
+      <div class="notice" style="margin-top:10px;">
+        规则：正文按 Markdown 渲染 HTML；粗体、标题、列表、链接会自动识别。图片可分别设置插入位置和宽度。选图后本页会先做即时模拟预览，但只有点击“保存草稿/图片”后才会真正写入当前模板；确认无误再点“放行”。
+      </div>
+
+      <form
+        id="approve-form-{{ review_key }}"
+        class="review-form"
+        data-review-key="{{ review_key }}"
+        style="margin-top:12px;"
+        method="post"
+        enctype="multipart/form-data"
+        action="{{ url_for('campaign_review_ui_approve', campaign_id=campaign['id']) }}"
+      >
+        <input type="hidden" name="route" value="{{ item.route }}" />
+        <input type="hidden" name="sequence_day" value="{{ item.sequence_day }}" />
+        <input type="hidden" name="language" value="{{ item.language }}" />
+
+        <div class="grid cols-2">
+          <div class="form-grid">
+            <div>
+              <label>Subject</label>
+              <input type="text" name="subject" value="{{ item.rep['subject'] or '' }}" />
+            </div>
+            <div>
+              <label>生成目标语言版本</label>
+              <div class="actions">
+                <select name="target_language">
+                  {% for code, label in language_options %}
+                  <option value="{{ code }}" {% if code == item.language %}disabled{% endif %}>{{ label }}{% if code == item.language %}（当前）{% endif %}</option>
+                  {% endfor %}
+                </select>
+                <button
+                  type="submit"
+                  class="btn btn-light"
+                  formaction="{{ url_for('campaign_review_ui_translate', campaign_id=campaign['id']) }}"
+                  formmethod="post"
+                >
+                  生成该语言版本
+                </button>
+              </div>
+              <div class="mini" style="margin-top:6px;">基于当前模板内容直接生成目标语言版本，并复制当前图片配置。</div>
+            </div>
+            <div>
+              <label>Markdown 正文</label>
+              <textarea class="mono" name="body" rows="18">{{ item.rep['body'] or '' }}</textarea>
+              <div class="mini" style="margin-top:6px;">支持标题、粗体、列表、链接；发送时会自动替换 <code>{name}</code> / <code>{company}</code>。</div>
+            </div>
+
+            <div>
+              <div class="actions" style="justify-content:space-between;align-items:center;">
+                <label style="margin:0;">图片上传入口（按需新增，不限张数）</label>
+                <button type="button" class="btn btn-light" data-add-image-slot="{{ review_key }}">新增图片入口</button>
+              </div>
+              <div class="grid cols-3" data-image-slots-container="{{ review_key }}">
+                {% for slot in item.image_slots %}
+                <article class="card image-slot-card" data-slot="{{ slot.slot }}" data-image-slot-card="1">
+                  <h4 style="margin-top:0;">图片 {{ slot.slot }}</h4>
+                  <div class="image-slot-preview-wrap">
+                    {% if slot.id %}
+                    <a href="{{ slot.preview_url }}" target="_blank" rel="noopener">
+                      <img
+                        src="{{ slot.preview_url }}"
+                        alt="slot-{{ slot.slot }}"
+                        class="image-slot-preview"
+                        data-preview-slot="{{ slot.slot }}"
+                        data-default-src="{{ slot.preview_url }}"
+                        data-current-src="{{ slot.preview_url }}"
+                      />
+                    </a>
+                    <div class="mini image-slot-filename" data-filename-slot="{{ slot.slot }}" style="margin-top:8px;">当前文件：{{ slot.filename }}</div>
+                    {% else %}
+                    <div class="image-slot-empty" data-empty-slot="{{ slot.slot }}">当前未上传图片</div>
+                    <img
+                      src=""
+                      alt="slot-{{ slot.slot }}"
+                      class="image-slot-preview hidden"
+                      data-preview-slot="{{ slot.slot }}"
+                      data-default-src=""
+                      data-current-src=""
+                    />
+                    <div class="mini image-slot-filename" data-filename-slot="{{ slot.slot }}" style="margin-top:8px;">当前文件：未上传</div>
+                    {% endif %}
+                  </div>
+
+                  <div style="margin-top:10px;">
+                    <label>{% if slot.id %}重新上传图片{% else %}上传图片{% endif %}</label>
+                    <input
+                      type="file"
+                      name="image_file"
+                      accept=".jpg,.jpeg,.png,.gif,.webp,image/*"
+                      data-image-file-slot="{{ slot.slot }}"
+                      form="image-form-{{ review_key }}-{{ slot.slot }}"
+                    />
+                    <div class="mini" style="margin-top:6px;">支持 JPG / PNG / GIF / WEBP，单张不超过 5MB。</div>
+                    <div class="actions" style="margin-top:10px;">
+                      <button
+                        type="submit"
+                        class="btn btn-light"
+                        form="image-form-{{ review_key }}-{{ slot.slot }}"
+                      >
+                        {% if slot.id %}重新上传并保存{% else %}上传并保存图片 {{ slot.slot }}{% endif %}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style="margin-top:10px;">
+                    <label>插入位置</label>
+                    <select
+                      name="insert_position"
+                      data-position-slot="{{ slot.slot }}"
+                      form="image-form-{{ review_key }}-{{ slot.slot }}"
+                    >
+                      {% for pos_key, pos_label in image_position_options %}
+                      <option value="{{ pos_key }}" {% if slot.insert_position == pos_key %}selected{% endif %}>{{ pos_label }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+
+                  <div style="margin-top:10px;">
+                    <label>显示宽度（20-100%）</label>
+                    <div class="image-width-controls">
+                      <input type="range" min="20" max="100" value="{{ slot.display_width }}" data-width-range-slot="{{ slot.slot }}" />
+                      <input
+                        type="number"
+                        name="display_width"
+                        min="20"
+                        max="100"
+                        value="{{ slot.display_width }}"
+                        data-width-number-slot="{{ slot.slot }}"
+                        form="image-form-{{ review_key }}-{{ slot.slot }}"
+                      />
+                    </div>
+                  </div>
+
+                  <div style="margin-top:10px;">
+                    <label>显示高度（80-1200px）</label>
+                    <div class="image-width-controls">
+                      <input type="range" min="80" max="1200" step="10" value="{{ slot.display_height }}" data-height-range-slot="{{ slot.slot }}" />
+                      <input
+                        type="number"
+                        name="display_height"
+                        min="80"
+                        max="1200"
+                        step="10"
+                        value="{{ slot.display_height }}"
+                        data-height-number-slot="{{ slot.slot }}"
+                        form="image-form-{{ review_key }}-{{ slot.slot }}"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="email-image-simulator" style="margin-top:10px;">
+                    <div class="mini">邮件宽度占比模拟</div>
+                    <div class="email-image-track">
+                      <div class="email-image-fill" data-width-fill-slot="{{ slot.slot }}" style="width: {{ slot.display_width }}%;"></div>
+                    </div>
+                    <div class="mini" data-position-label-slot="{{ slot.slot }}" style="margin-top:6px;">
+                      当前位置：{% for pos_key, pos_label in image_position_options %}{% if slot.insert_position == pos_key %}{{ pos_label }}{% endif %}{% endfor %}
+                    </div>
+                    <div class="mini" style="margin-top:4px;">当前宽度：<span data-width-text-slot="{{ slot.slot }}">{{ slot.display_width }}</span>%</div>
+                    <div class="mini" style="margin-top:4px;">当前高度：<span data-height-text-slot="{{ slot.slot }}">{{ slot.display_height }}</span>px</div>
+                  </div>
+
+                  {% if slot.id %}
+                  <div class="actions" style="margin-top:10px;">
+                    <button class="btn btn-danger" type="submit" form="delete-image-{{ slot.id }}" onclick="return confirm('确认删除这张图片吗？');">删除这张图</button>
+                  </div>
+                  {% endif %}
+                </article>
+                {% endfor %}
+              </div>
+              <div class="mini" style="margin-top:6px;">图片入口会自动扩展；每张图仍单独保存，保存后会继续保留新的空入口。</div>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="card">
+              <div class="mini">邮件效果预览（接近 Gmail / QQ 邮箱的收件端呈现）</div>
+              <h3 style="margin:8px 0 12px;" data-preview-subject="{{ review_key }}">{{ item.rep['subject'] or '（当前无主题）' }}</h3>
+              <div class="mail-client-shell">
+                <div class="mail-client-toolbar">
+                  <span class="mail-dot"></span>
+                  <span class="mail-dot"></span>
+                  <span class="mail-dot"></span>
+                  <span class="mini">Gmail / QQ 收件效果模拟</span>
+                </div>
+                <div class="mail-client-body" data-mail-preview-body="{{ review_key }}">
+                {{ item.preview_base_html | safe }}
+                </div>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button
+                type="submit"
+                class="btn btn-light"
+                formaction="{{ url_for('campaign_review_ui_save', campaign_id=campaign['id']) }}"
+                formmethod="post"
+              >
+                先保存草稿/图片
+              </button>
+              <button type="submit" class="btn">确认无误，放行发送</button>
+            </div>
+          </div>
+        </div>
+      </form>
+      <template id="mail-preview-base-{{ review_key }}">{{ item.preview_base_html | safe }}</template>
+      <div data-image-forms-container="{{ review_key }}">
+      {% for slot in item.image_slots %}
+      <form
+        id="image-form-{{ review_key }}-{{ slot.slot }}"
+        method="post"
+        action="{{ url_for('campaign_review_ui_save_image', campaign_id=campaign['id']) }}"
+        enctype="multipart/form-data"
+      >
+        <input type="hidden" name="route" value="{{ item.route }}" />
+        <input type="hidden" name="sequence_day" value="{{ item.sequence_day }}" />
+        <input type="hidden" name="language" value="{{ item.language }}" />
+        <input type="hidden" name="slot" value="{{ slot.slot }}" />
+        <input type="hidden" name="image_id" value="{{ slot.id or '' }}" />
+      </form>
+      {% endfor %}
+      </div>
+      <template id="image-slot-card-template-{{ review_key }}">
+        <article class="card image-slot-card" data-slot="__SLOT__" data-image-slot-card="1">
+          <h4 style="margin-top:0;">图片 __SLOT__</h4>
+          <div class="image-slot-preview-wrap">
+            <div class="image-slot-empty" data-empty-slot="__SLOT__">当前未上传图片</div>
+            <img
+              src=""
+              alt="slot-__SLOT__"
+              class="image-slot-preview hidden"
+              data-preview-slot="__SLOT__"
+              data-default-src=""
+              data-current-src=""
+            />
+            <div class="mini image-slot-filename" data-filename-slot="__SLOT__" style="margin-top:8px;">当前文件：未上传</div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label>上传图片</label>
+            <input
+              type="file"
+              name="image_file"
+              accept=".jpg,.jpeg,.png,.gif,.webp,image/*"
+              data-image-file-slot="__SLOT__"
+              form="image-form-{{ review_key }}-__SLOT__"
+            />
+            <div class="mini" style="margin-top:6px;">支持 JPG / PNG / GIF / WEBP，单张不超过 5MB。</div>
+            <div class="actions" style="margin-top:10px;">
+              <button
+                type="submit"
+                class="btn btn-light"
+                form="image-form-{{ review_key }}-__SLOT__"
+              >
+                上传并保存图片 __SLOT__
+              </button>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label>插入位置</label>
+            <select
+              name="insert_position"
+              data-position-slot="__SLOT__"
+              form="image-form-{{ review_key }}-__SLOT__"
+            >
+              {% for pos_key, pos_label in image_position_options %}
+              <option value="{{ pos_key }}" {% if pos_key == 'before_signature' %}selected{% endif %}>{{ pos_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label>显示宽度（20-100%）</label>
+            <div class="image-width-controls">
+              <input type="range" min="20" max="100" value="100" data-width-range-slot="__SLOT__" />
+              <input
+                type="number"
+                name="display_width"
+                min="20"
+                max="100"
+                value="100"
+                data-width-number-slot="__SLOT__"
+                form="image-form-{{ review_key }}-__SLOT__"
+              />
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label>显示高度（80-1200px）</label>
+            <div class="image-width-controls">
+              <input type="range" min="80" max="1200" step="10" value="220" data-height-range-slot="__SLOT__" />
+              <input
+                type="number"
+                name="display_height"
+                min="80"
+                max="1200"
+                step="10"
+                value="220"
+                data-height-number-slot="__SLOT__"
+                form="image-form-{{ review_key }}-__SLOT__"
+              />
+            </div>
+          </div>
+
+          <div class="email-image-simulator" style="margin-top:10px;">
+            <div class="mini">邮件宽度占比模拟</div>
+            <div class="email-image-track">
+              <div class="email-image-fill" data-width-fill-slot="__SLOT__" style="width: 100%;"></div>
+            </div>
+            <div class="mini" data-position-label-slot="__SLOT__" style="margin-top:6px;">当前位置：签名前</div>
+            <div class="mini" style="margin-top:4px;">当前宽度：<span data-width-text-slot="__SLOT__">100</span>%</div>
+            <div class="mini" style="margin-top:4px;">当前高度：<span data-height-text-slot="__SLOT__">220</span>px</div>
+          </div>
+        </article>
+      </template>
+      <template id="image-slot-form-template-{{ review_key }}">
+        <form
+          id="image-form-{{ review_key }}-__SLOT__"
+          method="post"
+          action="{{ url_for('campaign_review_ui_save_image', campaign_id=campaign['id']) }}"
+          enctype="multipart/form-data"
+        >
+          <input type="hidden" name="route" value="{{ item.route }}" />
+          <input type="hidden" name="sequence_day" value="{{ item.sequence_day }}" />
+          <input type="hidden" name="language" value="{{ item.language }}" />
+          <input type="hidden" name="slot" value="__SLOT__" />
+          <input type="hidden" name="image_id" value="" />
+        </form>
+      </template>
+      {% for slot in item.image_slots %}
+        {% if slot.id %}
+        <form id="delete-image-{{ slot.id }}" method="post" action="{{ url_for('campaign_review_ui_delete_image', campaign_id=campaign['id'], image_id=slot.id) }}"></form>
+        {% endif %}
+      {% endfor %}
+    </section>
+    {% endfor %}
+
+    {% if not review_items %}
+    <section class="shell">
+      <div class="notice">当前批次没有待审 draft 模板。请返回最终确认区继续发件。</div>
+      <div class="actions" style="margin-top:12px;">
+        <a class="btn" href="{{ url_for('campaign_detail', campaign_id=campaign['id']) }}#final-confirmation">返回最终确认</a>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+  <script>
+    (function () {
+      const forms = document.querySelectorAll('.review-form');
+      const positionLabels = {{ image_position_options | tojson }};
+
+      const getPositionLabel = (value) => {
+        const found = positionLabels.find((item) => item[0] === value);
+        return found ? found[1] : '签名前';
+      };
+
+      const clamp = (value, min, max, fallback) => {
+        const numeric = Number(value);
+        if (Number.isNaN(numeric)) return fallback;
+        return Math.max(min, Math.min(max, numeric));
+      };
+
+      const renderMailPreview = (form) => {
+        const reviewKey = form.dataset.reviewKey;
+        const previewContainer = form.querySelector(`[data-mail-preview-body="${reviewKey}"]`);
+        const previewTemplate = document.getElementById(`mail-preview-base-${reviewKey}`);
+        if (!previewContainer || !previewTemplate) return;
+        previewContainer.innerHTML = previewTemplate.innerHTML;
+        const cards = Array.from(form.querySelectorAll('[data-image-slot-card]')).sort((a, b) => {
+          return Number(a.dataset.slot || 0) - Number(b.dataset.slot || 0);
+        });
+        cards.forEach((card) => {
+          const previewImg = card.querySelector('[data-preview-slot]');
+          const src = previewImg ? (previewImg.dataset.currentSrc || previewImg.dataset.defaultSrc || previewImg.getAttribute('src') || '') : '';
+          if (!src) return;
+          const positionSelect = card.querySelector('[data-position-slot]');
+          const widthInput = card.querySelector('[data-width-number-slot]');
+          const heightInput = card.querySelector('[data-height-number-slot]');
+          const selectedPosition = positionSelect ? positionSelect.value : 'before_signature';
+          const selectedWidth = clamp(widthInput ? widthInput.value : 100, 20, 100, 100);
+          const selectedHeight = clamp(heightInput ? heightInput.value : 220, 80, 1200, 220);
+          const wrap = document.createElement('div');
+          wrap.className = 'mail-inline-image';
+          wrap.innerHTML = `<img src="${src}" style="width:${selectedWidth}%;height:${selectedHeight}px;" />`;
+          const blocks = Array.from(previewContainer.querySelectorAll('p, h1, h2, h3, ul, ol'));
+          const signatureDivider = previewContainer.querySelector('hr');
+          if (selectedPosition === 'top') {
+            previewContainer.insertBefore(wrap, previewContainer.firstChild);
+            return;
+          }
+          if (selectedPosition.startsWith('after_paragraph_')) {
+            const idx = Number(selectedPosition.replace('after_paragraph_', '')) - 1;
+            const target = blocks[idx];
+            if (target && target.parentNode) {
+              target.parentNode.insertBefore(wrap, target.nextSibling);
+              return;
+            }
+          }
+          if (signatureDivider && signatureDivider.parentNode) {
+            signatureDivider.parentNode.insertBefore(wrap, signatureDivider);
+            return;
+          }
+          previewContainer.appendChild(wrap);
+        });
+      };
+
+      const initSlotCard = (form, card) => {
+        if (!card || card.dataset.bound === '1') return;
+        card.dataset.bound = '1';
+        const slot = card.dataset.slot;
+        const fileInput = card.querySelector(`[data-image-file-slot="${slot}"]`);
+        const previewImg = card.querySelector(`[data-preview-slot="${slot}"]`);
+        const emptyState = card.querySelector(`[data-empty-slot="${slot}"]`);
+        const filenameNode = card.querySelector(`[data-filename-slot="${slot}"]`);
+        const rangeInput = card.querySelector(`[data-width-range-slot="${slot}"]`);
+        const numberInput = card.querySelector(`[data-width-number-slot="${slot}"]`);
+        const heightRangeInput = card.querySelector(`[data-height-range-slot="${slot}"]`);
+        const heightNumberInput = card.querySelector(`[data-height-number-slot="${slot}"]`);
+        const fillNode = card.querySelector(`[data-width-fill-slot="${slot}"]`);
+        const widthText = card.querySelector(`[data-width-text-slot="${slot}"]`);
+        const heightText = card.querySelector(`[data-height-text-slot="${slot}"]`);
+        const positionSelect = card.querySelector(`[data-position-slot="${slot}"]`);
+        const positionLabelNode = card.querySelector(`[data-position-label-slot="${slot}"]`);
+
+        const syncWidth = (value) => {
+          const clamped = clamp(value, 20, 100, 100);
+          if (rangeInput) rangeInput.value = clamped;
+          if (numberInput) numberInput.value = clamped;
+          if (fillNode) fillNode.style.width = `${clamped}%`;
+          if (widthText) widthText.textContent = String(clamped);
+          renderMailPreview(form);
+        };
+
+        const syncHeight = (value) => {
+          const clamped = clamp(value, 80, 1200, 220);
+          if (heightRangeInput) heightRangeInput.value = clamped;
+          if (heightNumberInput) heightNumberInput.value = clamped;
+          if (heightText) heightText.textContent = String(clamped);
+          renderMailPreview(form);
+        };
+
+        const syncPosition = () => {
+          const label = getPositionLabel(positionSelect ? positionSelect.value : 'before_signature');
+          if (positionLabelNode) positionLabelNode.textContent = `当前位置：${label}`;
+          renderMailPreview(form);
+        };
+
+        const syncImage = (src, filename) => {
+          const nextSrc = src || '';
+          if (previewImg) {
+            previewImg.dataset.currentSrc = nextSrc;
+            if (nextSrc) {
+              previewImg.src = nextSrc;
+              previewImg.classList.remove('hidden');
+            } else {
+              previewImg.src = '';
+              previewImg.classList.add('hidden');
+            }
+          }
+          if (emptyState) {
+            emptyState.style.display = nextSrc ? 'none' : 'flex';
+          }
+          if (filenameNode) {
+            filenameNode.textContent = `当前文件：${filename || '未上传'}`;
+          }
+          renderMailPreview(form);
+        };
+
+        if (rangeInput) {
+          rangeInput.addEventListener('input', (event) => syncWidth(event.target.value));
+        }
+        if (numberInput) {
+          numberInput.addEventListener('input', (event) => syncWidth(event.target.value));
+        }
+        if (heightRangeInput) {
+          heightRangeInput.addEventListener('input', (event) => syncHeight(event.target.value));
+        }
+        if (heightNumberInput) {
+          heightNumberInput.addEventListener('input', (event) => syncHeight(event.target.value));
+        }
+        if (positionSelect) {
+          positionSelect.addEventListener('change', syncPosition);
+        }
+        if (fileInput) {
+          fileInput.addEventListener('change', (event) => {
+            const file = event.target.files && event.target.files[0];
+            if (!file) {
+              const fallback = previewImg ? (previewImg.dataset.defaultSrc || '') : '';
+              const fallbackName = fallback ? filenameNode.textContent.replace(/^当前文件：/, '').trim() : '';
+              syncImage(fallback, fallbackName);
+              return;
+            }
+            const localUrl = URL.createObjectURL(file);
+            syncImage(localUrl, file.name);
+          });
+        }
+
+        syncWidth(numberInput ? numberInput.value : 100);
+        syncHeight(heightNumberInput ? heightNumberInput.value : 220);
+        syncPosition();
+        syncImage(
+          previewImg ? (previewImg.dataset.currentSrc || previewImg.dataset.defaultSrc || '') : '',
+          filenameNode ? filenameNode.textContent.replace(/^当前文件：/, '').trim() : ''
+        );
+      };
+
+      forms.forEach((form) => {
+        const reviewKey = form.dataset.reviewKey;
+        const subjectInput = form.querySelector('input[name="subject"]');
+        const subjectPreview = form.querySelector(`[data-preview-subject="${reviewKey}"]`);
+        const container = form.querySelector(`[data-image-slots-container="${reviewKey}"]`);
+        const formsContainer = document.querySelector(`[data-image-forms-container="${reviewKey}"]`);
+        const addButton = document.querySelector(`[data-add-image-slot="${reviewKey}"]`);
+        const cardTemplate = document.getElementById(`image-slot-card-template-${reviewKey}`);
+        const formTemplate = document.getElementById(`image-slot-form-template-${reviewKey}`);
+
+        if (subjectInput && subjectPreview) {
+          subjectInput.addEventListener('input', () => {
+            const next = subjectInput.value.trim();
+            subjectPreview.textContent = next || '（当前无主题）';
+          });
+        }
+
+        Array.from(form.querySelectorAll('[data-image-slot-card]')).forEach((card) => initSlotCard(form, card));
+        renderMailPreview(form);
+
+        if (addButton && container && formsContainer && cardTemplate && formTemplate) {
+          addButton.addEventListener('click', () => {
+            const slots = Array.from(container.querySelectorAll('[data-image-slot-card]')).map((card) => Number(card.dataset.slot || 0));
+            const nextSlot = (slots.length ? Math.max.apply(null, slots) : 0) + 1;
+            const slotText = String(nextSlot);
+            container.insertAdjacentHTML('beforeend', cardTemplate.innerHTML.replaceAll('__SLOT__', slotText));
+            formsContainer.insertAdjacentHTML('beforeend', formTemplate.innerHTML.replaceAll('__SLOT__', slotText));
+            const nextCard = container.querySelector(`[data-image-slot-card][data-slot="${slotText}"]`);
+            initSlotCard(form, nextCard);
+            renderMailPreview(form);
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
