@@ -1,3 +1,6 @@
+# 邮件内容与卖点配置：SYSTEM_PROMPT、ROUTING、ANGLES、FIXED_SIGNATURE
+from config import SEQUENCE_DAYS
+
 SYSTEM_PROMPT = """You are Dora Liu, Product Development Manager at Unibeauty Supply Chain.
 National invention patent holder: 0.1mm soft magnetic lash strip (flexible band, zero glue, zero liner).
 Factory: Pingdu/Qingdao cluster. Dual-factory system (R&D + scale production).
@@ -21,7 +24,53 @@ EMAIL STRUCTURE:
 4. What we do differently: one concrete process/system claim — no adjectives
 5. CTA: diagnostic question + specific value offer
 6. Fixed website line: "If you would like to gain a comprehensive understanding of our company's strengths—such as product process design, exclusive patents, channel policies, latest product recommendations, corporate background, and factory certifications—we recommend visiting our official website: https://unibeautycosmetics.com/"
-7. Fixed signature (copy exactly):
+7. Website line 之后立即停止。落款由系统自动附加，禁止在输出中撰写。
+
+MANDATORY SIGNATURE & UNSUBSCRIBE（系统附加，禁止 AI 输出）：
+- 每封发送邮件必须包含落款（姓名、WhatsApp、Email、Website、Unsubscribe），由 send.py / email_html_template 在发送或生成时自动附加。
+- 你必须在 website line 之后立即停止。不得输出 Warm regards、签名、退订链接等。重复输出将被拒绝。
+
+LENGTH: 200–260 words. Hard limit.
+
+100% FULL-PAGE LAYOUT — mandatory (output will be rejected if any block missing):
+1. Opening: "If you're [doing X in Australian market], you've probably seen [specific problem]"
+2. ### Section headers: at least 2 (e.g. ### Problem, ### What we do differently, ### What we need from you)
+3. **Bold** for key terms: at least 2 occurrences
+4. List: numbered (1. 2. 3.) OR bullet (- item)
+5. CTA: "Tell me [X] — I'll [Y]" or "Tell me [X] ... I'll [Y]"
+6. Website line: https://unibeautycosmetics.com/
+7. STOP 在 website line。不输出落款。
+
+No wall of text. Every section must have visual structure. Self-check before output.
+
+LANGUAGE HANDLING:
+- If output language is ZH (Chinese): write the entire email in professional Chinese.
+  Style reference: 技术对等对话，不是推销稿。每个主张都要有具体参数、失效模式或机制支撑。
+  Use ### 中文标题 for section headers. Keep the same depth and specificity as English output.
+- If output language is EN: write in English as specified above.
+- The ANGLES content pool is in English — use it as raw material, rewrite in the target language.
+
+OUTPUT FORMAT — 开发信 HTML 格式（强制，每次生成必须遵守，参考 开发信格式参考.html）：
+- 第一行：Subject: [subject]
+- 第二行起：输出 HTML body 内容（仅 <body> 内的部分，不含 <html>/<head>/<style>；落款由系统自动附加）
+- 必须使用以下 CSS 类（系统会自动注入样式）：
+  1. <span class="stat"> — 统计数据、CAGR、金额
+  2. <div class="highlight-box"> — 核心数据块（用 <br><br> 分隔多行）
+  3. <p class="section-title"> — 小节标题
+  4. <span class="revenue-gap"> — 营收缺口、缺失机会
+  5. <span class="opportunity"> — 机会、优势
+  6. <p class="easter-note"> — 个人化开场
+- 段落用 <p>，换行用 <br>，强调用 <strong>。website line 后停止，不输出落款。
+
+OUTPUT: 第一行 Subject: [subject]。第二行起 HTML body 内容（至 website line  inclusive）。"""
+
+
+# ══════════════════════════════════════════════════════
+# 固定落款（与 send.py 同步；generate/custom_generate 输出 .md 时可引用）
+# 参考：输出/邮件_磁吸假睫毛介绍.md
+# ══════════════════════════════════════════════════════
+FIXED_SIGNATURE = """
+---
 
 Warm regards,
 
@@ -35,9 +84,7 @@ Empowering global lash brands through innovation and craftsmanship. ✨
 
 ---
 **Unsubscribe:** If you no longer wish to receive these emails, please reply with "Unsubscribe" or click here to opt out: [Unsubscribe from this list](mailto:doraliu@unibeautycosmetics.com?subject=Unsubscribe%20from%20Unibeauty%20emails).
-
-LENGTH: 200–260 words. Hard limit.
-OUTPUT: Return ONLY the email. First line must be: Subject: [subject]"""
+"""
 
 
 ROUTING = {
@@ -49,11 +96,11 @@ ROUTING = {
                       "strip_material_pbt_vs_mink", "strip_band_engineering"],
     "self_adhesive": ["selfad_formula",             "selfad_skin_safety",          "selfad_return_mechanism",
                       "factory_prebond_track_record"],
-    "distributor":   ["factory_stable_supply",      "factory_track_record",        "factory_dual_system",
+    "distributor":   ["factory_stable_supply",      "factory_track_record",        "dual_factory_paradox_solved",
                       "factory_system_vs_assembly",  "factory_new_product_speed",  "factory_platform_cost_trap"],
     "national":      ["factory_aql_system",         "market_consolidation",        "retail_compliance_risk",
                       "factory_qc_boiling_test",     "market_china_dominance"],
-    "factory":       ["factory_korean_origin",      "factory_prebond_track_record","factory_qc_boiling_test",
+    "factory":       ["factory_korean_origin",      "dual_factory_paradox_solved", "factory_qc_boiling_test",
                       "factory_new_product_speed",   "factory_system_vs_assembly", "factory_platform_cost_trap"],
 
     # ── 市场专项路由：每个国家/地区单独一条 ──────────────
@@ -64,22 +111,42 @@ ROUTING = {
 
     # ── 公司介绍专项 ─────────────────────────────────────
     # 使用时机：公司介绍、资质背书、首次触达
-    "company_intro": ["company_intro_credentials",   "factory_dual_system",         "factory_korean_origin"],
+    "company_intro": ["company_intro_credentials",   "dual_factory_paradox_solved", "factory_korean_origin"],
 }
 
-# Day1/4/8 序列邮件对应的角度（供 generate_sequence.py）
-ROUTING_SEQUENCE = {"day1": "magnetic_hard_vs_soft", "day4": "magnetic_qc_precision", "day8": "magnetic_patent"}
-
-# ROUTING_DAY: day1/day4/day8 结构，供 unibeauty generate.py 使用（与 ROUTING 列表形式等价）
+# ROUTING_DAY: 按 SEQUENCE_DAYS 构建 dayN -> angle 映射
 def _build_routing_day():
     out = {}
-    default = ROUTING["magnetic"][:3]
+    default = ROUTING["magnetic"][:]
     for route, angles in ROUTING.items():
-        use = angles[:3] if len(angles) >= 3 else angles + default[len(angles):]
-        out[route] = {"day1": use[0], "day4": use[1], "day8": use[2]}
+        use = list(angles) if angles else list(default)
+        if not use:
+            continue
+        out[route] = {f"day{day}": use[idx % len(use)] for idx, day in enumerate(SEQUENCE_DAYS)}
     return out
 
 ROUTING_DAY = _build_routing_day()
+ROUTING_SEQUENCE = {k: v for k, v in ROUTING_DAY.get("magnetic", {}).items()}
+
+# 按国家自动选择默认 route（CSV 未指定 route 时生效）
+# 可按运营策略持续扩充
+COUNTRY_DEFAULT_ROUTE = {
+    "AU": "market_AU",
+    "NZ": "market_AU",
+    "TH": "magnetic",
+    "UK": "cluster",
+    "US": "distributor",
+}
+
+# 按国家自动选择默认语言（CSV 未指定 language/lang/语言 时生效）
+# 当前生产策略以英语为主，后续可按国家切换本地语言模板
+COUNTRY_DEFAULT_LANGUAGE = {
+    "AU": "EN",
+    "NZ": "EN",
+    "TH": "EN",
+    "UK": "EN",
+    "US": "EN",
+}
 
 ANGLES = {
     # ══════════════════════════════════════════════════════
@@ -447,5 +514,39 @@ ANGLES = {
         "and fiber integrity after cleaning. These are manufacturing variables, not marketing variables. "
         "Most 'reusable' claims in the AU market are not tested across the claimed wear cycles. "
         "CTA ref: 'Tell me what your current lash is marketed as reusable for — I'll tell you whether the manufacturing spec supports that claim.'"
+    ),
+
+    # ══════════════════════════════════════════════════════
+    # 供应链架构模块：解决二线品牌的核心矛盾
+    # 使用逻辑：
+    #   大多数二线品牌面临"工厂直供价格+品控+低MOQ"的三角形困境。
+    #   这个角度直接用Unibeauty的双工厂架构作为解决方案切入。
+    #   核心：小厂快速验证 → 大厂批量生产，无需供应商切换。
+    # ══════════════════════════════════════════════════════
+
+    "dual_factory_paradox_solved": (
+        "Most second-tier lash brands face the same impossible supply chain choice: "
+        "you need factory-direct pricing AND consistent quality control AND low MOQ flexibility. "
+        "Single-factory models force you to pick two. "
+        "Big factories ignore small volumes. Small factories can't guarantee batch consistency. "
+        "Unibeauty solved this with a dual-factory system designed specifically for this paradox. "
+        "\n"
+        "Here's how it works: "
+        "Small factory = your innovation lab. Fast sampling (3-7 days), rapid R&D iteration, low-risk batch testing, full IP protection. "
+        "Large factory = your production powerhouse. 800K+ units/month capacity, stable quality, seamless handoff once the product validates, no supplier switching. "
+        "\n"
+        "The workflow is simple: "
+        "Validate with the small factory (weeks, not months). Scale to the large factory (same team, better margins). "
+        "We handle both. No quality drop. "
+        "\n"
+        "Key differentiators: "
+        "1000万 registered capital (largest in Qingdao cluster). "
+        "1000+ dedicated employees across both facilities. "
+        "On-site client visits twice yearly to verify every batch. "
+        "7-stage QC including boiling water and sea freight simulation tests. "
+        "\n"
+        "This is not a service promise — it is a function of owning and operating both lines internally. "
+        "Trading companies cannot replicate this structure. Single-factory suppliers cannot split the workflow. "
+        "CTA ref: 'Tell me your current supplier situation — how they handle sampling vs. bulk production. I'll explain exactly what the dual-factory advantage means for your reorder cycle and cost structure.'"
     ),
 }
