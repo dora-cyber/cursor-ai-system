@@ -6,6 +6,10 @@
 
 - [`shopify最新产品/`](../shopify最新产品/)
 
+如果只想先快速看懂整条链路，先看这份短文档：
+
+- [`10分钟看懂Shopify产品抓取链路.md`](./10分钟看懂Shopify产品抓取链路.md)
+
 这样处理的原因很简单：保留现有脚本路径，不影响本地工作流，同时在 GitHub 上提供一个更容易阅读的 `Shopify` 入口。
 
 ## 主流程
@@ -138,12 +142,13 @@
 
 给新同事的推荐阅读顺序：
 
-1. [`完整工作流说明.md`](../shopify最新产品/完整工作流说明.md)
+1. [`10分钟看懂Shopify产品抓取链路.md`](./10分钟看懂Shopify产品抓取链路.md)
 2. 本页 `README`
-3. [`WORKFLOW_PHASE0.md`](../shopify最新产品/WORKFLOW_PHASE0.md)
-4. [`workflow_run.sh`](../shopify最新产品/workflow_run.sh)
-5. [`workflow_phase1.sh`](../shopify最新产品/workflow_phase1.sh)
-6. [`workflow_phase3.sh`](../shopify最新产品/workflow_phase3.sh)
+3. [`完整工作流说明.md`](../shopify最新产品/完整工作流说明.md)
+4. [`WORKFLOW_PHASE0.md`](../shopify最新产品/WORKFLOW_PHASE0.md)
+5. [`workflow_run.sh`](../shopify最新产品/workflow_run.sh)
+6. [`workflow_phase1.sh`](../shopify最新产品/workflow_phase1.sh)
+7. [`workflow_phase3.sh`](../shopify最新产品/workflow_phase3.sh)
 
 ## 共享注意事项
 

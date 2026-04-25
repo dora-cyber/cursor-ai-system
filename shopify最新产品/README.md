@@ -5,6 +5,7 @@
 为了方便 GitHub 外部阅读，仓库根目录新增了一个入口页：
 
 - [`../Shopify/README.md`](../Shopify/README.md)
+- [`../Shopify/10分钟看懂Shopify产品抓取链路.md`](../Shopify/10分钟看懂Shopify产品抓取链路.md)
 
 建议直接从上面的入口页开始看，里面已经按以下维度整理好了文件用途：
 
